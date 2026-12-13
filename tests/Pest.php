@@ -1,6 +1,10 @@
 <?php
 
+use App\Models\Role;
+use App\Models\User;
+use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /*
@@ -8,43 +12,94 @@ use Tests\TestCase;
 | Test Case
 |--------------------------------------------------------------------------
 |
-| The closure you provide to your test functions is always bound to a specific PHPUnit test
-| case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
-| need to change it using the "pest()" function to bind different classes or traits.
+| Feature tests run against a fresh in-memory database with the registry roles and permissions seeded.
 |
 */
 
 pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
+    ->use(RefreshDatabase::class)
+    ->beforeEach(function () {
+        $this->seed(RolesAndPermissionsSeeder::class);
+    })
     ->in('Feature');
 
 /*
 |--------------------------------------------------------------------------
 | Expectations
 |--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
 */
 
-expect()->extend('toBeOne', function () {
-    return $this->toBe(1);
-});
+// No custom expectations yet.
 
 /*
 |--------------------------------------------------------------------------
-| Functions
+| Helpers
 |--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
 */
 
-function something()
+/**
+ * Number of database queries the callback issues.
+ */
+function countQueries(Closure $callback): int
 {
-    // ..
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    try {
+        $callback();
+
+        return count(DB::getQueryLog());
+    } finally {
+        DB::disableQueryLog();
+    }
+}
+
+/**
+ * Asserts the callback issues at most $max database queries (N+1 guard).
+ */
+function expectQueryCountAtMost(int $max, Closure $callback): void
+{
+    $count = countQueries($callback);
+
+    expect($count <= $max)->toBeTrue("Ran {$count} queries, expected at most {$max}.");
+}
+
+/**
+ * N+1 guard for pages and services: the query count must not grow with the number of rows.
+ *
+ * Runs $measure once to warm caches, measures it, calls $addRows, then measures again.
+ * Seed at least one row before calling it: eager loads are skipped on empty results.
+ */
+function expectQueryCountToStayFlat(Closure $measure, Closure $addRows): void
+{
+    $measure();
+    $before = countQueries($measure);
+
+    $addRows();
+    $measure(); // re-warm caches the new rows invalidated (e.g. the permission cache)
+    $after = countQueries($measure);
+
+    expect($after)->toBeLessThanOrEqual($before, "Query count grew from {$before} to {$after} after adding rows (N+1).");
+}
+
+/**
+ * An active user holding the given seeded role.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function userWithRole(string $role, array $attributes = []): User
+{
+    $user = User::factory()->create($attributes);
+
+    $user->assignRole(Role::query()->where('name', $role)->firstOrFail());
+
+    return $user->refresh();
+}
+
+/**
+ * The seeded owner: passes every gate through Gate::before.
+ */
+function ownerUser(): User
+{
+    return userWithRole('owner');
 }

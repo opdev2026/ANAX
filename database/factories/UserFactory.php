@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -13,13 +14,11 @@ use Illuminate\Support\Str;
 class UserFactory extends Factory
 {
     /**
-     * The current password being used by the factory.
+     * @var class-string<User>
      */
-    protected static ?string $password;
+    protected $model = User::class;
 
     /**
-     * Define the model's default state.
-     *
      * @return array<string, mixed>
      */
     public function definition(): array
@@ -27,19 +26,57 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => fake()->unique()->safeEmail(),
-            'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password'),
-            'remember_token' => Str::random(10),
+            'phone' => fake()->e164PhoneNumber(),
+            'password' => 'password',
+            'status' => UserStatus::Active,
+            'must_reset_password' => false,
+            'has_email_authentication' => false,
         ];
     }
 
-    /**
-     * Indicate that the model's email address should be unverified.
-     */
-    public function unverified(): static
+    public function invited(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'email_verified_at' => null,
+        return $this->state(fn (): array => [
+            'status' => UserStatus::Invited,
+            'password' => null,
+        ]);
+    }
+
+    public function deactivated(): static
+    {
+        return $this->state(fn (): array => [
+            'status' => UserStatus::Deactivated,
+            'deactivated_at' => now(),
+        ]);
+    }
+
+    public function mustResetPassword(): static
+    {
+        return $this->state(fn (): array => ['must_reset_password' => true]);
+    }
+
+    public function withPosPin(string $pin = '1234'): static
+    {
+        return $this->state(fn (): array => ['pos_pin' => Hash::make($pin)]);
+    }
+
+    public function withLoginHours(string $start = '08:00:00', string $end = '17:00:00'): static
+    {
+        return $this->state(fn (): array => [
+            'login_hours_start' => $start,
+            'login_hours_end' => $end,
+        ]);
+    }
+
+    public function withAllowedIpRanges(array $ranges): static
+    {
+        return $this->state(fn (): array => ['allowed_ip_ranges' => $ranges]);
+    }
+
+    public function withAppAuthentication(): static
+    {
+        return $this->state(fn (): array => [
+            'app_authentication_secret' => Str::random(32),
         ]);
     }
 }

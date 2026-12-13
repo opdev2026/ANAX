@@ -2,24 +2,33 @@
 
 namespace Database\Seeders;
 
+use App\Enums\UserStatus;
 use App\Models\User;
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
-    use WithoutModelEvents;
-
     /**
-     * Seed the application's database.
+     * Seeds the foundation data and a local owner account for development.
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            RolesAndPermissionsSeeder::class,
+            ApprovalRulesSeeder::class,
+            ReasonCodeSeeder::class,
+            DocumentSequenceSeeder::class,
         ]);
+
+        $owner = User::query()->firstOrCreate(
+            ['email' => 'owner@example.test'],
+            [
+                'name' => 'Local Owner',
+                'password' => 'password',
+                'status' => UserStatus::Active,
+            ],
+        );
+
+        $owner->syncRoles(['owner']);
     }
 }
