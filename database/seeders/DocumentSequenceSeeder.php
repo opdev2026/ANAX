@@ -24,6 +24,7 @@ class DocumentSequenceSeeder extends Seeder
         'stock_count' => 'CNT',
         'register_shift' => 'SH',
         'journal_entry' => 'JE',
+        'distribution_agreement' => 'AGR',
     ];
 
     public function run(): void
@@ -36,6 +37,20 @@ class DocumentSequenceSeeder extends Seeder
                     'next_number' => 1,
                     'padding' => 6,
                     'reset_yearly' => true,
+                    'current_year' => now()->year,
+                ],
+            );
+        }
+
+        // Customer account numbers are not dated (CUS-000123).
+        foreach (['customer' => 'CUS', 'vendor' => 'VEN'] as $documentType => $prefix) {
+            DocumentSequence::query()->firstOrCreate(
+                ['document_type' => $documentType],
+                [
+                    'prefix' => $prefix,
+                    'next_number' => 1,
+                    'padding' => 6,
+                    'reset_yearly' => false,
                     'current_year' => now()->year,
                 ],
             );

@@ -33,6 +33,28 @@ class DocumentNumberService
     }
 
     /**
+     * Issues a number without a year, such as CUS-000123, for master data that is not dated (customer accounts).
+     */
+    public function nextWithoutYear(string $documentType): string
+    {
+        return DB::transaction(function () use ($documentType): string {
+            $sequence = DocumentSequence::query()
+                ->where('document_type', $documentType)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $number = max(1, (int) $sequence->next_number);
+
+            DocumentSequence::query()->whereKey($sequence->getKey())->update([
+                'next_number' => $number + 1,
+                'updated_at' => now(),
+            ]);
+
+            return sprintf('%s-%0'.max(1, (int) $sequence->padding).'d', (string) $sequence->prefix, $number);
+        });
+    }
+
+    /**
      * The number next() would issue now, without issuing it.
      */
     public function preview(DocumentSequence $sequence): string

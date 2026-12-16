@@ -5,6 +5,7 @@ use App\Enums\PriceAdjustmentMode;
 use App\Enums\PriceApprovalStatus;
 use App\Enums\PriceListType;
 use App\Models\ApprovalRequest;
+use App\Models\Customer;
 use App\Models\PriceList;
 use App\Models\PriceListItem;
 use App\Models\Product;
@@ -93,7 +94,8 @@ it('respects effective dates when resolving', function () {
 it('resolves customer list over channel list over parent list', function () {
     $parent = PriceList::factory()->retail()->create(['name' => 'Retail parent']);
     $channel = PriceList::factory()->online()->withParent($parent)->create();
-    $customerList = PriceList::factory()->forCustomer(42)->withParent($channel)->create();
+    $customer = Customer::factory()->create();
+    $customerList = PriceList::factory()->forCustomer($customer->getKey())->withParent($channel)->create();
     $date = Carbon::parse('2026-02-01');
 
     $this->prices->setPrice($parent, $this->product, $this->piece, 1000, Carbon::parse('2026-01-01'));
@@ -106,7 +108,7 @@ it('resolves customer list over channel list over parent list', function () {
     expect($resolver->resolve($this->product, $this->piece, 1, null, PriceListType::Online, $date)->source)->toBe('channel');
 
     $this->prices->setPrice($customerList, $this->product, $this->piece, 850, Carbon::parse('2026-01-01'));
-    $quote = $resolver->resolve($this->product, $this->piece, 1, 42, PriceListType::Online, $date);
+    $quote = $resolver->resolve($this->product, $this->piece, 1, $customer->getKey(), PriceListType::Online, $date);
 
     expect($quote->source)->toBe('customer')
         ->and($quote->unitPriceCents)->toBe(850);

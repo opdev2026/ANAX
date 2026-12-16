@@ -2,6 +2,8 @@
 
 use App\Models\Role;
 use App\Models\User;
+use Database\Seeders\DocumentSequenceSeeder;
+use Database\Seeders\PaymentTermSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Database\Seeders\TaxCategorySeeder;
 use Database\Seeders\UnitOfMeasureSeeder;
@@ -24,6 +26,8 @@ pest()->extend(TestCase::class)
         $this->seed(RolesAndPermissionsSeeder::class);
         $this->seed(UnitOfMeasureSeeder::class);
         $this->seed(TaxCategorySeeder::class);
+        $this->seed(DocumentSequenceSeeder::class);
+        $this->seed(PaymentTermSeeder::class);
     })
     ->in('Feature');
 

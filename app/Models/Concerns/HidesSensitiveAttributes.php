@@ -6,7 +6,8 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * Cost and margin attributes are left out of toArray() (API responses, exports) unless the viewer holds view_cost.
+ * Sensitive attributes are left out of toArray() (API responses, exports) unless the viewer holds the ability
+ * returned by sensitiveAttributesAbility(). Products gate their costs with view_cost; vendors gate their private data.
  */
 trait HidesSensitiveAttributes
 {
@@ -18,6 +19,11 @@ trait HidesSensitiveAttributes
         return ['standard_cost_cents', 'average_cost_cents', 'last_cost_cents', 'min_margin_percent'];
     }
 
+    public function sensitiveAttributesAbility(): string
+    {
+        return 'view_cost';
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -25,7 +31,7 @@ trait HidesSensitiveAttributes
     {
         $attributes = parent::toArray();
 
-        if (Gate::allows('view_cost')) {
+        if (Gate::allows($this->sensitiveAttributesAbility())) {
             return $attributes;
         }
 

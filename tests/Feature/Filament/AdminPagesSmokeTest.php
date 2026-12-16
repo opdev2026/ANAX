@@ -6,14 +6,18 @@ use App\Models\ApprovalRequest;
 use App\Models\ApprovalRule;
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Customer;
+use App\Models\DistributionAgreement;
 use App\Models\DocumentSequence;
 use App\Models\MarkdownRule;
+use App\Models\PaymentTerm;
 use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\ReasonCode;
 use App\Models\Role;
 use App\Models\TaxCategory;
 use App\Models\UnitOfMeasure;
+use App\Models\Vendor;
 use Database\Seeders\ApprovalRulesSeeder;
 use Spatie\Activitylog\Models\Activity;
 
@@ -61,6 +65,15 @@ it('renders every admin index and form page', function (string $routeName) {
     'filament.admin.resources.price-lists.create',
     'filament.admin.resources.markdown-rules.index',
     'filament.admin.resources.markdown-rules.create',
+    'filament.admin.resources.vendors.index',
+    'filament.admin.resources.vendors.create',
+    'filament.admin.resources.distribution-agreements.index',
+    'filament.admin.resources.distribution-agreements.create',
+    'filament.admin.resources.customers.index',
+    'filament.admin.resources.customers.create',
+    'filament.admin.resources.credit-requests.index',
+    'filament.admin.resources.payment-terms.index',
+    'filament.admin.resources.payment-terms.create',
 ]);
 
 it('lets an owner in without any second sign-in step', function () {
@@ -88,4 +101,8 @@ it('renders every admin record page', function (string $routeName, Closure $reco
     'unit of measure edit' => ['filament.admin.resources.units-of-measure.edit', fn () => UnitOfMeasure::query()->firstOrFail()],
     'price list edit' => ['filament.admin.resources.price-lists.edit', fn () => PriceList::factory()->retail()->create()],
     'markdown rule edit' => ['filament.admin.resources.markdown-rules.edit', fn () => MarkdownRule::factory()->forCategory(Category::factory()->create())->create()],
+    'vendor edit' => ['filament.admin.resources.vendors.edit', fn () => Vendor::factory()->create()],
+    'distribution agreement edit' => ['filament.admin.resources.distribution-agreements.edit', fn () => DistributionAgreement::factory()->create()],
+    'customer edit' => ['filament.admin.resources.customers.edit', fn () => Customer::factory()->create()],
+    'payment term edit' => ['filament.admin.resources.payment-terms.edit', fn () => PaymentTerm::factory()->create()],
 ]);

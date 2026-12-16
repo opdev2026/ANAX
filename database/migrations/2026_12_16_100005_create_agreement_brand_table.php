@@ -1,0 +1,26 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::create('agreement_brand', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('distribution_agreement_id')->nullable()->constrained('distribution_agreements')->cascadeOnDelete();
+            $table->foreignId('brand_id')->nullable()->constrained('brands')->restrictOnDelete();
+            $table->timestamps();
+            $table->softDeletes();
+
+            $table->unique(['distribution_agreement_id', 'brand_id']);
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('agreement_brand');
+    }
+};

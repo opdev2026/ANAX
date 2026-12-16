@@ -76,6 +76,33 @@ class PermissionRegistry
                 'bulk_update_price',
                 'manage_markdown_rules',
             ],
+            'Vendors' => [
+                'view_any_vendor',
+                'view_vendor',
+                'create_vendor',
+                'update_vendor',
+                'hold_vendor',
+                'export_vendor',
+                'view_any_distribution_agreement',
+                'view_distribution_agreement',
+                'create_distribution_agreement',
+                'update_distribution_agreement',
+                'export_distribution_agreement',
+                'view_any_vendor_product',
+                'set_vendor_cost',
+            ],
+            'Customers' => [
+                'view_any_customer',
+                'view_customer',
+                'create_customer',
+                'update_customer',
+                'export_customer',
+                'merge_customer',
+                'hold_customer',
+                'scope_all_customers',
+                'edit_customer_credit',
+                'create_credit_request',
+            ],
             'Audit & reporting' => [
                 'view_any_activity_log',
                 'export_activity_log',
@@ -85,6 +112,7 @@ class PermissionRegistry
                 'manage_settings',
                 'manage_reason_codes',
                 'manage_document_sequences',
+                'manage_payment_terms',
             ],
             'Field-level' => [
                 'view_cost',
@@ -167,6 +195,12 @@ class PermissionRegistry
             'view_price_list',
         ];
 
+        $vendorView = ['view_any_vendor', 'view_vendor'];
+
+        $agreementView = ['view_any_distribution_agreement', 'view_distribution_agreement'];
+
+        $customerView = ['view_any_customer', 'view_customer'];
+
         return [
             'owner' => $this->allPermissions(),
             'manager' => [
@@ -179,6 +213,24 @@ class PermissionRegistry
                 ...$operationalApprovals,
                 ...$financialVisibility,
                 ...$catalogView,
+                ...$vendorView,
+                'create_vendor',
+                'update_vendor',
+                'hold_vendor',
+                'export_vendor',
+                ...$agreementView,
+                'create_distribution_agreement',
+                'update_distribution_agreement',
+                'export_distribution_agreement',
+                'view_any_vendor_product',
+                'set_vendor_cost',
+                ...$customerView,
+                'create_customer',
+                'update_customer',
+                'merge_customer',
+                'hold_customer',
+                'scope_all_customers',
+                'create_credit_request',
                 'create_product',
                 'update_product',
                 'export_product',
@@ -198,6 +250,10 @@ class PermissionRegistry
             'seller' => [
                 'access_panel_admin',
                 ...$catalogView,
+                ...$customerView,
+                'create_customer',
+                'update_customer',
+                'create_credit_request',
             ],
             'cashier' => [
                 'access_panel_pos',
@@ -209,6 +265,7 @@ class PermissionRegistry
                 ...$catalogView,
                 'manage_barcodes',
                 'export_product',
+                ...$vendorView,
             ],
             'accountant' => [
                 'access_panel_admin',
@@ -220,6 +277,14 @@ class PermissionRegistry
                 ...$catalogView,
                 'manage_tax_categories',
                 'export_product',
+                ...$vendorView,
+                ...$agreementView,
+                'view_any_vendor_product',
+                ...$customerView,
+                'scope_all_customers',
+                'hold_customer',
+                'create_credit_request',
+                'manage_payment_terms',
             ],
             'driver' => [
                 'access_panel_driver',
@@ -230,6 +295,11 @@ class PermissionRegistry
                 ...$financialVisibility,
                 ...$catalogView,
                 'export_product',
+                ...$vendorView,
+                ...$agreementView,
+                'view_any_vendor_product',
+                ...$customerView,
+                'scope_all_customers',
             ],
         ];
     }

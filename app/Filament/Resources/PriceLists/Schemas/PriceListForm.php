@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\PriceLists\Schemas;
 
 use App\Enums\PriceListType;
+use App\Models\Customer;
 use App\Models\PriceList;
 use BackedEnum;
 use Filament\Forms\Components\Select;
@@ -24,11 +25,23 @@ class PriceListForm
                 Section::make('Price list')->columns(2)->components([
                     TextInput::make('name')->required()->maxLength(255),
                     Select::make('type')->label('Type')->options(PriceListType::class)->required(),
-                    TextInput::make('customer_id')
-                        ->label('Customer ID')
-                        ->helperText('Customer picker arrives with customers (Phase 03).')
-                        ->numeric()
-                        ->minValue(1)
+                    Select::make('customer_id')
+                        ->label('Customer')
+                        ->searchable()
+                        ->getSearchResultsUsing(fn (string $search): array => Customer::query()
+                            ->visibleTo(auth()->user())
+                            ->search($search)
+                            ->orderBy('display_name')
+                            ->limit(50)
+                            ->pluck('display_name', 'id')
+                            ->all())
+                        ->getOptionLabelUsing(fn (mixed $value): ?string => Customer::query()->visibleTo(auth()->user())->whereKey($value)->value('display_name'))
+                        ->options(fn (): array => Customer::query()
+                            ->visibleTo(auth()->user())
+                            ->orderBy('display_name')
+                            ->limit(50)
+                            ->pluck('display_name', 'id')
+                            ->all())
                         ->visibleJs("\$get('type') === '".PriceListType::Customer->value."'")
                         ->required(fn (Get $get): bool => $isCustomer($get))
                         ->dehydrated(fn (Get $get): bool => $isCustomer($get)),

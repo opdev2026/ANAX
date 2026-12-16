@@ -33,5 +33,10 @@ class DatabaseSeeder extends Seeder
         );
 
         $owner->syncRoles(['owner']);
+
+        $this->call([
+            PaymentTermSeeder::class,
+            PartiesDemoSeeder::class,
+        ]);
     }
 }
