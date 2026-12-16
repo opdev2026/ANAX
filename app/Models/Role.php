@@ -20,7 +20,7 @@ class Role extends SpatieRole
     /**
      * @var list<string>
      */
-    protected $fillable = ['name', 'guard_name', 'description', 'requires_mfa', 'is_system'];
+    protected $fillable = ['name', 'guard_name', 'description', 'alert_on_new_device', 'is_system'];
 
     /**
      * @return BelongsToMany<Permission, $this, RoleHasPermission>
@@ -70,7 +70,7 @@ class Role extends SpatieRole
     protected function casts(): array
     {
         return [
-            'requires_mfa' => 'boolean',
+            'alert_on_new_device' => 'boolean',
             'is_system' => 'boolean',
         ];
     }

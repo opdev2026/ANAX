@@ -34,15 +34,9 @@ class ApprovalLimitsRepeater
                     ->afterStateUpdatedJs(<<<JS
                         \$state === '{$percentRule}' ? \$set('max_value_cents', null) : \$set('max_percent', null)
                         JS),
-                TextInput::make('max_value_cents')
+                MoneyInput::make('max_value_cents')
                     ->label('Max value')
                     ->helperText('Empty means unlimited.')
-                    ->prefix('$')
-                    ->numeric()
-                    ->minValue(0)
-                    ->step(0.01)
-                    ->formatStateUsing(fn (mixed $state): ?string => self::centsToDollars($state))
-                    ->dehydrateStateUsing(fn (mixed $state): ?int => self::dollarsToCents($state))
                     ->visibleJs("\$get('rule_key') !== '{$percentRule}'")
                     ->dehydrated(fn (Get $get): bool => self::ruleValue($get('rule_key')) !== self::PERCENT_RULE),
                 TextInput::make('max_percent')
@@ -57,24 +51,6 @@ class ApprovalLimitsRepeater
             ])
             ->addActionLabel('Add limit')
             ->defaultItems(0);
-    }
-
-    public static function centsToDollars(mixed $cents): ?string
-    {
-        if ($cents === null || $cents === '') {
-            return null;
-        }
-
-        return number_format(((int) $cents) / 100, 2, '.', '');
-    }
-
-    public static function dollarsToCents(mixed $dollars): ?int
-    {
-        if ($dollars === null || $dollars === '') {
-            return null;
-        }
-
-        return (int) round(((float) $dollars) * 100);
     }
 
     private static function ruleValue(mixed $ruleKey): ?string

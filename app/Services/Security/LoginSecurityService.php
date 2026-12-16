@@ -11,7 +11,7 @@ use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 
 /**
- * Failed-login lockout and new-device detection for MFA-required roles.
+ * Failed-login lockout and new-device detection for alerting roles.
  */
 class LoginSecurityService
 {
@@ -63,11 +63,11 @@ class LoginSecurityService
     }
 
     /**
-     * Raises a Login security alert to owners and the user when an MFA-role account signs in from a new device.
+     * Raises a Login security alert to owners and the user when a user in an alerting role signs in from a new device.
      */
     public function detectNewDevice(User $user, ?string $ip, ?string $userAgent): bool
     {
-        if (! $user->requiresMfa()) {
+        if (! $user->alertsOnNewDevice()) {
             return false;
         }
 

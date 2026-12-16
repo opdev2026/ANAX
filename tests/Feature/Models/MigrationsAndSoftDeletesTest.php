@@ -18,7 +18,7 @@ it('marks app-owned columns as nullable', function () {
     $columns = collect(Schema::getColumns('roles'))->keyBy('name');
 
     expect($columns['name']['nullable'])->toBeTrue()
-        ->and($columns['requires_mfa']['nullable'])->toBeTrue()
+        ->and($columns['alert_on_new_device']['nullable'])->toBeTrue()
         ->and($columns['is_system']['nullable'])->toBeTrue()
         ->and($columns['description']['nullable'])->toBeTrue();
 });

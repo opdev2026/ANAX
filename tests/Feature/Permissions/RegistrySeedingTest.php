@@ -39,14 +39,14 @@ it('lets the owner pass any gate', function () {
         ->and(Gate::forUser($owner)->allows('access_panel_driver'))->toBeTrue();
 });
 
-it('flags system roles and MFA requirements from the registry', function () {
+it('flags system roles and new-device alerts from the registry', function () {
     expect(Role::query()->where('name', 'owner')->firstOrFail())
         ->is_system->toBeTrue()
-        ->requires_mfa->toBeTrue();
+        ->alert_on_new_device->toBeTrue();
 
     expect(Role::query()->where('name', 'seller')->firstOrFail())
         ->is_system->toBeTrue()
-        ->requires_mfa->toBeFalse();
+        ->alert_on_new_device->toBeFalse();
 });
 
 it('is idempotent when the roles seeder runs again', function () {

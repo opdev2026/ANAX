@@ -18,6 +18,9 @@ class DatabaseSeeder extends Seeder
             ApprovalRulesSeeder::class,
             ReasonCodeSeeder::class,
             DocumentSequenceSeeder::class,
+            UnitOfMeasureSeeder::class,
+            TaxCategorySeeder::class,
+            PriceListSeeder::class,
         ]);
 
         $owner = User::query()->firstOrCreate(

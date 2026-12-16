@@ -16,11 +16,6 @@ class SecuritySettings extends Settings
 
     public bool $password_requires_symbols;
 
-    /**
-     * @var list<string>
-     */
-    public array $mfa_roles;
-
     public static function group(): string
     {
         return 'security';

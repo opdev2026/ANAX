@@ -11,7 +11,6 @@ use Filament\Actions\ViewAction;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Support\Icons\Heroicon;
-use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
@@ -27,10 +26,6 @@ class UsersTable
                 TextColumn::make('email')->searchable()->sortable(),
                 TextColumn::make('roles.name')->label('Roles')->badge(),
                 TextColumn::make('status')->badge(),
-                IconColumn::make('mfa_enabled')
-                    ->label('MFA')
-                    ->boolean()
-                    ->state(fn (User $record): bool => $record->hasEnabledAppAuthentication()),
                 TextColumn::make('last_login_at')->label('Last login')->dateTime()->sortable()->placeholder('Never'),
             ])
             ->filters([

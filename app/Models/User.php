@@ -7,10 +7,6 @@ use App\Enums\UserStatus;
 use App\Services\Approvals\ApprovalLimit;
 use App\Services\Approvals\ApproverResolver;
 use Database\Factories\UserFactory;
-use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthentication;
-use Filament\Auth\MultiFactor\App\Concerns\InteractsWithAppAuthenticationRecovery;
-use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthentication;
-use Filament\Auth\MultiFactor\App\Contracts\HasAppAuthenticationRecovery;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -43,13 +39,12 @@ use Spatie\Permission\Traits\HasRoles;
     'must_reset_password',
     'deactivated_at',
     'deactivated_by',
-    'has_email_authentication',
 ])]
-#[Hidden(['password', 'remember_token', 'pos_pin', 'app_authentication_secret', 'app_authentication_recovery_codes'])]
-class User extends Authenticatable implements FilamentUser, HasAppAuthentication, HasAppAuthenticationRecovery
+#[Hidden(['password', 'remember_token', 'pos_pin'])]
+class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, InteractsWithAppAuthentication, InteractsWithAppAuthenticationRecovery, LogsActivity, Notifiable, SoftDeletes;
+    use HasFactory, HasRoles, LogsActivity, Notifiable, SoftDeletes;
 
     protected static function booted(): void
     {
@@ -156,14 +151,12 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return $this->status === UserStatus::Active;
     }
 
-    public function requiresMfa(): bool
+    /**
+     * Sign-ins from an unknown device raise a security alert for users in these roles.
+     */
+    public function alertsOnNewDevice(): bool
     {
-        return $this->roles()->where('roles.requires_mfa', true)->exists();
-    }
-
-    public function hasEnabledAppAuthentication(): bool
-    {
-        return filled($this->app_authentication_secret);
+        return $this->roles()->where('roles.alert_on_new_device', true)->exists();
     }
 
     /**
@@ -203,7 +196,7 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
         return LogOptions::defaults()
             ->logAll()
             ->logOnlyDirty()
-            ->logExcept(['password', 'remember_token', 'pos_pin', 'app_authentication_secret', 'app_authentication_recovery_codes'])
+            ->logExcept(['password', 'remember_token', 'pos_pin'])
             ->dontLogEmptyChanges();
     }
 
@@ -219,11 +212,8 @@ class User extends Authenticatable implements FilamentUser, HasAppAuthentication
             'status' => UserStatus::class,
             'allowed_ip_ranges' => 'array',
             'must_reset_password' => 'boolean',
-            'has_email_authentication' => 'boolean',
             'last_login_at' => 'datetime',
             'deactivated_at' => 'datetime',
-            'app_authentication_secret' => 'encrypted',
-            'app_authentication_recovery_codes' => 'encrypted:array',
         ];
     }
 }

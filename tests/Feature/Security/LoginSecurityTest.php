@@ -8,6 +8,7 @@ use App\Settings\SecuritySettings;
 use Filament\Facades\Filament;
 use Illuminate\Auth\Events\Login as LoginEvent;
 use Illuminate\Notifications\DatabaseNotification;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 
 beforeEach(function () {
@@ -101,7 +102,7 @@ it('records successful sign-ins and updates the last login', function () {
         ->and(LoginAttempt::query()->where('user_id', $user->id)->where('succeeded', true)->count())->toBe(1);
 });
 
-it('detects a new device for MFA roles and alerts the owners and the user', function () {
+it('detects a new device for alerting roles and alerts the owners and the user', function () {
     $owner = ownerUser();
     $manager = userWithRole('manager');
 
@@ -115,7 +116,7 @@ it('detects a new device for MFA roles and alerts the owners and the user', func
         ->and(DatabaseNotification::query()->where('notifiable_id', $manager->id)->exists())->toBeTrue();
 });
 
-it('ignores new devices for roles without MFA', function () {
+it('ignores new devices for roles without new-device alerts', function () {
     $seller = userWithRole('seller');
 
     expect(app(LoginSecurityService::class)->detectNewDevice($seller, '10.0.0.5', 'Browser A'))->toBeFalse()
@@ -167,4 +168,17 @@ it('signs out a user from an address outside their allowed ranges', function () 
     expect(auth('web')->check())->toBeFalse();
 
     Carbon\Carbon::setTestNow();
+});
+
+it('signs in with email and password only, with no verification code step', function () {
+    $owner = ownerUser();
+
+    Livewire::test(Login::class)
+        ->fillForm(['email' => $owner->email, 'password' => 'password'])
+        ->call('authenticate')
+        ->assertHasNoFormErrors()
+        ->assertRedirect();
+
+    expect(auth()->id())->toBe($owner->id)
+        ->and(Schema::hasColumns('users', ['app_authentication_secret', 'app_authentication_recovery_codes', 'has_email_authentication']))->toBeFalse();
 });

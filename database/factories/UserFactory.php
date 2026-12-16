@@ -6,7 +6,6 @@ use App\Enums\UserStatus;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Str;
 
 /**
  * @extends Factory<User>
@@ -30,7 +29,6 @@ class UserFactory extends Factory
             'password' => 'password',
             'status' => UserStatus::Active,
             'must_reset_password' => false,
-            'has_email_authentication' => false,
         ];
     }
 
@@ -71,12 +69,5 @@ class UserFactory extends Factory
     public function withAllowedIpRanges(array $ranges): static
     {
         return $this->state(fn (): array => ['allowed_ip_ranges' => $ranges]);
-    }
-
-    public function withAppAuthentication(): static
-    {
-        return $this->state(fn (): array => [
-            'app_authentication_secret' => Str::random(32),
-        ]);
     }
 }

@@ -51,7 +51,7 @@ class RoleForm
                             ->unique(ignoreRecord: true)
                             ->disabled(fn (?Role $record): bool => (bool) $record?->is_system),
                         TextInput::make('description')->maxLength(255),
-                        Toggle::make('requires_mfa')->label('Requires multi-factor authentication'),
+                        Toggle::make('alert_on_new_device')->label('Alert on sign-in from a new device'),
                     ]),
                 ...$permissionSections,
                 Section::make('Approval limits')

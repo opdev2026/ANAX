@@ -18,7 +18,7 @@ class RolesTable
                 TextColumn::make('id')->sortable(),
                 TextColumn::make('name')->label('Key')->searchable()->sortable(),
                 TextColumn::make('description')->limit(60)->searchable(),
-                IconColumn::make('requires_mfa')->label('MFA')->boolean(),
+                IconColumn::make('alert_on_new_device')->label('New-device alert')->boolean(),
                 IconColumn::make('is_system')->label('System')->boolean(),
                 TextColumn::make('permissions_count')->label('Permissions')->counts('permissions'),
                 TextColumn::make('users_count')->label('Users')->counts('users'),

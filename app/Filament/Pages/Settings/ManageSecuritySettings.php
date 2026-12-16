@@ -2,9 +2,7 @@
 
 namespace App\Filament\Pages\Settings;
 
-use App\Models\Role;
 use App\Settings\SecuritySettings;
-use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Pages\SettingsPage;
@@ -42,13 +40,6 @@ class ManageSecuritySettings extends SettingsPage
                     ->components([
                         TextInput::make('password_min_length')->label('Minimum length')->numeric()->minValue(8)->required(),
                         Toggle::make('password_requires_symbols')->label('Require a symbol'),
-                    ]),
-                Section::make('Multi-factor authentication')
-                    ->components([
-                        CheckboxList::make('mfa_roles')
-                            ->label('Roles that must enrol MFA')
-                            ->options(fn (): array => Role::query()->orderBy('name')->pluck('name', 'name')->all())
-                            ->columns(3),
                     ]),
             ]);
     }

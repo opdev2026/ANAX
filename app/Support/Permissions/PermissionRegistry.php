@@ -46,6 +46,36 @@ class PermissionRegistry
                 'manage_approval_rules',
                 ...$this->approvalPermissions(),
             ],
+            'Catalog' => [
+                'view_any_product',
+                'view_product',
+                'create_product',
+                'update_product',
+                'delete_product',
+                'export_product',
+                'activate_product',
+                'view_any_category',
+                'view_category',
+                'create_category',
+                'update_category',
+                'delete_category',
+                'view_any_brand',
+                'view_brand',
+                'create_brand',
+                'update_brand',
+                'delete_brand',
+                'manage_tax_categories',
+                'manage_units',
+                'manage_barcodes',
+                'view_any_price_list',
+                'view_price_list',
+                'create_price_list',
+                'update_price_list',
+                'export_price_list',
+                'set_price',
+                'bulk_update_price',
+                'manage_markdown_rules',
+            ],
             'Audit & reporting' => [
                 'view_any_activity_log',
                 'export_activity_log',
@@ -88,19 +118,19 @@ class PermissionRegistry
     /**
      * Seeded roles keyed by role name (spec 4.5).
      *
-     * @return array<string, array{label: string, description: string, requires_mfa: bool}>
+     * @return array<string, array{label: string, description: string, alert_on_new_device: bool}>
      */
     public function roles(): array
     {
         return [
-            'owner' => ['label' => 'Owner / Super Admin', 'description' => 'Full access to every panel, user, role and setting.', 'requires_mfa' => true],
-            'manager' => ['label' => 'Purchasing & Sales Manager', 'description' => 'Runs purchasing and sales operations and approves operational exceptions.', 'requires_mfa' => true],
-            'seller' => ['label' => 'Seller', 'description' => 'Back-office sales work on assigned customers and orders.', 'requires_mfa' => false],
-            'cashier' => ['label' => 'Cashier', 'description' => 'Register checkout; uses a PIN at the register.', 'requires_mfa' => false],
-            'inventory' => ['label' => 'Inventory / Warehouse', 'description' => 'Receiving, put-away, counts and transfers.', 'requires_mfa' => false],
-            'accountant' => ['label' => 'Accountant', 'description' => 'Bookkeeping, approvals for register variance and cost visibility.', 'requires_mfa' => true],
-            'driver' => ['label' => 'Driver', 'description' => 'Delivery runs and proof of delivery.', 'requires_mfa' => false],
-            'cpa' => ['label' => 'Outside CPA', 'description' => 'Read-only accounting access and year-end adjusting entries.', 'requires_mfa' => true],
+            'owner' => ['label' => 'Owner / Super Admin', 'description' => 'Full access to every panel, user, role and setting.', 'alert_on_new_device' => true],
+            'manager' => ['label' => 'Purchasing & Sales Manager', 'description' => 'Runs purchasing and sales operations and approves operational exceptions.', 'alert_on_new_device' => true],
+            'seller' => ['label' => 'Seller', 'description' => 'Back-office sales work on assigned customers and orders.', 'alert_on_new_device' => false],
+            'cashier' => ['label' => 'Cashier', 'description' => 'Register checkout; uses a PIN at the register.', 'alert_on_new_device' => false],
+            'inventory' => ['label' => 'Inventory / Warehouse', 'description' => 'Receiving, put-away, counts and transfers.', 'alert_on_new_device' => false],
+            'accountant' => ['label' => 'Accountant', 'description' => 'Bookkeeping, approvals for register variance and cost visibility.', 'alert_on_new_device' => true],
+            'driver' => ['label' => 'Driver', 'description' => 'Delivery runs and proof of delivery.', 'alert_on_new_device' => false],
+            'cpa' => ['label' => 'Outside CPA', 'description' => 'Read-only accounting access and year-end adjusting entries.', 'alert_on_new_device' => true],
         ];
     }
 
@@ -116,6 +146,7 @@ class PermissionRegistry
             ApprovalRuleKey::PeriodReopen,
             ApprovalRuleKey::CreditTermsGrant,
             ApprovalRuleKey::RegisterVariance,
+            ApprovalRuleKey::PriceBelowCost,
         ];
 
         $operationalApprovals = array_map(
@@ -124,6 +155,17 @@ class PermissionRegistry
         );
 
         $financialVisibility = ['view_cost', 'view_margin', 'view_vendor_private'];
+
+        $catalogView = [
+            'view_any_product',
+            'view_product',
+            'view_any_category',
+            'view_category',
+            'view_any_brand',
+            'view_brand',
+            'view_any_price_list',
+            'view_price_list',
+        ];
 
         return [
             'owner' => $this->allPermissions(),
@@ -136,16 +178,37 @@ class PermissionRegistry
                 'create_approval_delegation',
                 ...$operationalApprovals,
                 ...$financialVisibility,
+                ...$catalogView,
+                'create_product',
+                'update_product',
+                'export_product',
+                'activate_product',
+                'create_category',
+                'update_category',
+                'create_brand',
+                'update_brand',
+                'manage_barcodes',
+                'create_price_list',
+                'update_price_list',
+                'export_price_list',
+                'set_price',
+                'bulk_update_price',
+                'manage_markdown_rules',
             ],
             'seller' => [
                 'access_panel_admin',
+                ...$catalogView,
             ],
             'cashier' => [
                 'access_panel_pos',
+                ...$catalogView,
             ],
             'inventory' => [
                 'access_panel_admin',
                 'access_panel_warehouse',
+                ...$catalogView,
+                'manage_barcodes',
+                'export_product',
             ],
             'accountant' => [
                 'access_panel_admin',
@@ -154,6 +217,9 @@ class PermissionRegistry
                 'create_approval_delegation',
                 ApprovalRuleKey::RegisterVariance->permissionName(),
                 ...$financialVisibility,
+                ...$catalogView,
+                'manage_tax_categories',
+                'export_product',
             ],
             'driver' => [
                 'access_panel_driver',
@@ -162,6 +228,8 @@ class PermissionRegistry
                 'access_panel_admin',
                 'view_any_activity_log',
                 ...$financialVisibility,
+                ...$catalogView,
+                'export_product',
             ],
         ];
     }

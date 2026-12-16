@@ -24,14 +24,14 @@ class RoleFactory extends Factory
             'name' => fake()->unique()->slug(2),
             'guard_name' => 'web',
             'description' => fake()->sentence(),
-            'requires_mfa' => false,
+            'alert_on_new_device' => false,
             'is_system' => false,
         ];
     }
 
-    public function requiresMfa(): static
+    public function alertsOnNewDevice(): static
     {
-        return $this->state(fn (): array => ['requires_mfa' => true]);
+        return $this->state(fn (): array => ['alert_on_new_device' => true]);
     }
 
     public function system(): static

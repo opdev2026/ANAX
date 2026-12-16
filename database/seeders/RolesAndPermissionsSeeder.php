@@ -26,7 +26,7 @@ class RolesAndPermissionsSeeder extends Seeder
 
             $role->forceFill([
                 'description' => $definition['label'].'. '.$definition['description'],
-                'requires_mfa' => $definition['requires_mfa'],
+                'alert_on_new_device' => $definition['alert_on_new_device'],
                 'is_system' => true,
             ])->save();
 

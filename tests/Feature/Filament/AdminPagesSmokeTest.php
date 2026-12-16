@@ -4,10 +4,16 @@ use App\Enums\ApprovalRuleKey;
 use App\Models\ApprovalDelegation;
 use App\Models\ApprovalRequest;
 use App\Models\ApprovalRule;
+use App\Models\Brand;
+use App\Models\Category;
 use App\Models\DocumentSequence;
+use App\Models\MarkdownRule;
+use App\Models\PriceList;
+use App\Models\Product;
 use App\Models\ReasonCode;
 use App\Models\Role;
-use App\Models\User;
+use App\Models\TaxCategory;
+use App\Models\UnitOfMeasure;
 use Database\Seeders\ApprovalRulesSeeder;
 use Spatie\Activitylog\Models\Activity;
 
@@ -18,9 +24,7 @@ use Spatie\Activitylog\Models\Activity;
 
 beforeEach(function () {
     $this->seed(ApprovalRulesSeeder::class);
-    $owner = User::factory()->withAppAuthentication()->create();
-    $owner->assignRole('owner');
-    $this->actingAs($owner->refresh());
+    $this->actingAs(ownerUser());
 });
 
 it('renders every admin index and form page', function (string $routeName) {
@@ -43,12 +47,24 @@ it('renders every admin index and form page', function (string $routeName) {
     'filament.admin.resources.roles.create',
     'filament.admin.resources.users.index',
     'filament.admin.resources.users.create',
+    'filament.admin.resources.products.index',
+    'filament.admin.resources.products.create',
+    'filament.admin.resources.categories.index',
+    'filament.admin.resources.categories.create',
+    'filament.admin.resources.brands.index',
+    'filament.admin.resources.brands.create',
+    'filament.admin.resources.tax-categories.index',
+    'filament.admin.resources.tax-categories.create',
+    'filament.admin.resources.units-of-measure.index',
+    'filament.admin.resources.units-of-measure.create',
+    'filament.admin.resources.price-lists.index',
+    'filament.admin.resources.price-lists.create',
+    'filament.admin.resources.markdown-rules.index',
+    'filament.admin.resources.markdown-rules.create',
 ]);
 
-it('sends an owner without an authenticator app to set one up first', function () {
-    $this->actingAs(ownerUser())
-        ->get(route('filament.admin.resources.users.index'))
-        ->assertRedirect(route('filament.admin.auth.profile'));
+it('lets an owner in without any second sign-in step', function () {
+    $this->get(route('filament.admin.resources.users.index'))->assertOk();
 });
 
 it('renders every admin record page', function (string $routeName, Closure $record) {
@@ -64,4 +80,12 @@ it('renders every admin record page', function (string $routeName, Closure $reco
     'role edit' => ['filament.admin.resources.roles.edit', fn () => Role::findByName('manager')],
     'user view' => ['filament.admin.resources.users.view', fn () => userWithRole('cashier')],
     'user edit' => ['filament.admin.resources.users.edit', fn () => userWithRole('cashier')],
+    'product view' => ['filament.admin.resources.products.view', fn () => Product::factory()->withUnits()->create()],
+    'product edit' => ['filament.admin.resources.products.edit', fn () => Product::factory()->withUnits()->create()],
+    'category edit' => ['filament.admin.resources.categories.edit', fn () => Category::factory()->create()],
+    'brand edit' => ['filament.admin.resources.brands.edit', fn () => Brand::factory()->create()],
+    'tax category edit' => ['filament.admin.resources.tax-categories.edit', fn () => TaxCategory::query()->firstOrFail()],
+    'unit of measure edit' => ['filament.admin.resources.units-of-measure.edit', fn () => UnitOfMeasure::query()->firstOrFail()],
+    'price list edit' => ['filament.admin.resources.price-lists.edit', fn () => PriceList::factory()->retail()->create()],
+    'markdown rule edit' => ['filament.admin.resources.markdown-rules.edit', fn () => MarkdownRule::factory()->forCategory(Category::factory()->create())->create()],
 ]);

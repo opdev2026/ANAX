@@ -25,7 +25,7 @@ class RoleService
                 'name' => $newName,
                 'guard_name' => $source->guard_name,
                 'description' => $source->description,
-                'requires_mfa' => $source->requires_mfa,
+                'alert_on_new_device' => $source->alert_on_new_device,
                 'is_system' => false,
             ]);
 

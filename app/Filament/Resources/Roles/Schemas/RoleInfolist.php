@@ -19,7 +19,7 @@ class RoleInfolist
                     ->components([
                         TextEntry::make('name')->label('Key'),
                         TextEntry::make('description')->placeholder('—'),
-                        IconEntry::make('requires_mfa')->label('Requires MFA')->boolean(),
+                        IconEntry::make('alert_on_new_device')->label('Alert on new-device sign-in')->boolean(),
                         IconEntry::make('is_system')->label('System role')->boolean(),
                     ]),
                 Section::make('Permissions')
