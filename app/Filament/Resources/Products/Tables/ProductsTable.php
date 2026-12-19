@@ -25,6 +25,7 @@ class ProductsTable
         return $table
             ->columns([
                 TextColumn::make('id')->sortable(),
+                TextColumn::make('available_stock_qty')->label('Available')->numeric(decimalPlaces: 2)->sortable(),
                 SpatieMediaLibraryImageColumn::make('images')
                     ->label('Image')
                     ->collection('images')

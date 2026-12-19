@@ -150,6 +150,57 @@ class Product extends Model implements HasMedia
         return $this->hasMany(MarkdownRule::class);
     }
 
+    /**
+     * @return HasMany<ProductStockSummary, $this>
+     */
+    public function stockSummaries(): HasMany
+    {
+        return $this->hasMany(ProductStockSummary::class);
+    }
+
+    /**
+     * @return HasMany<StockBalance, $this>
+     */
+    public function stockBalances(): HasMany
+    {
+        return $this->hasMany(StockBalance::class);
+    }
+
+    /**
+     * @return HasMany<Lot, $this>
+     */
+    public function lots(): HasMany
+    {
+        return $this->hasMany(Lot::class)->orderByDesc('received_at')->orderByDesc('id');
+    }
+
+    /**
+     * @return HasMany<StockMovement, $this>
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class)->orderByDesc('occurred_at')->orderByDesc('id');
+    }
+
+    /**
+     * @return BelongsTo<Location, $this>
+     */
+    public function defaultLocation(): BelongsTo
+    {
+        return $this->belongsTo(Location::class, 'default_location_id');
+    }
+
+    /**
+     * Total available-to-sell quantity across warehouses, as one subquery column named available_stock_qty.
+     *
+     * @param  Builder<Product>  $query
+     * @return Builder<Product>
+     */
+    public function scopeWithAvailableStock(Builder $query): Builder
+    {
+        return $query->withSum('stockSummaries as available_stock_qty', 'qty_available');
+    }
+
     public function registerMediaCollections(): void
     {
         $this->addMediaCollection('images');

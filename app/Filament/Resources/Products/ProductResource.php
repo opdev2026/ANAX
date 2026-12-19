@@ -6,7 +6,10 @@ use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\Pages\ViewProduct;
+use App\Filament\Resources\Products\RelationManagers\LotsRelationManager;
 use App\Filament\Resources\Products\RelationManagers\PricesRelationManager;
+use App\Filament\Resources\Products\RelationManagers\StockBalancesRelationManager;
+use App\Filament\Resources\Products\RelationManagers\StockMovementsRelationManager;
 use App\Filament\Resources\Products\RelationManagers\VariantsRelationManager;
 use App\Filament\Resources\Products\Schemas\ProductForm;
 use App\Filament\Resources\Products\Tables\ProductsTable;
@@ -43,6 +46,9 @@ class ProductResource extends Resource
         return [
             PricesRelationManager::class,
             VariantsRelationManager::class,
+            StockBalancesRelationManager::class,
+            LotsRelationManager::class,
+            StockMovementsRelationManager::class,
         ];
     }
 
@@ -63,6 +69,7 @@ class ProductResource extends Resource
     {
         return parent::getEloquentQuery()
             ->with(['brand', 'category', 'media'])
-            ->withRetailPrice();
+            ->withRetailPrice()
+            ->withAvailableStock();
     }
 }

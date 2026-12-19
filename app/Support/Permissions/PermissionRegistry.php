@@ -103,6 +103,29 @@ class PermissionRegistry
                 'edit_customer_credit',
                 'create_credit_request',
             ],
+            'Warehouse & stock' => [
+                'view_any_warehouse',
+                'create_warehouse',
+                'update_warehouse',
+                'view_any_location',
+                'create_location',
+                'update_location',
+                'generate_locations',
+                'freeze_location',
+                'view_any_lot',
+                'view_lot',
+                'hold_lot',
+                'correct_lot_expiry',
+                'view_stock_on_hand',
+                'export_stock_on_hand',
+                'view_stock_movements',
+                'export_stock_movements',
+                'reverse_stock_movement',
+                'view_any_pallet',
+                'move_pallet',
+                'dissolve_pallet',
+                'scope_all_warehouses',
+            ],
             'Audit & reporting' => [
                 'view_any_activity_log',
                 'export_activity_log',
@@ -201,6 +224,18 @@ class PermissionRegistry
 
         $customerView = ['view_any_customer', 'view_customer'];
 
+        $warehouseReadOnly = [
+            'view_any_warehouse',
+            'view_any_location',
+            'view_any_lot',
+            'view_lot',
+            'view_stock_on_hand',
+            'export_stock_on_hand',
+            'view_stock_movements',
+            'export_stock_movements',
+            'scope_all_warehouses',
+        ];
+
         return [
             'owner' => $this->allPermissions(),
             'manager' => [
@@ -246,6 +281,27 @@ class PermissionRegistry
                 'set_price',
                 'bulk_update_price',
                 'manage_markdown_rules',
+                'view_any_warehouse',
+                'create_warehouse',
+                'update_warehouse',
+                'view_any_location',
+                'create_location',
+                'update_location',
+                'generate_locations',
+                'freeze_location',
+                'view_any_lot',
+                'view_lot',
+                'hold_lot',
+                'correct_lot_expiry',
+                'view_stock_on_hand',
+                'export_stock_on_hand',
+                'view_stock_movements',
+                'export_stock_movements',
+                'reverse_stock_movement',
+                'view_any_pallet',
+                'move_pallet',
+                'dissolve_pallet',
+                'scope_all_warehouses',
             ],
             'seller' => [
                 'access_panel_admin',
@@ -254,6 +310,7 @@ class PermissionRegistry
                 'create_customer',
                 'update_customer',
                 'create_credit_request',
+                'scope_all_warehouses',
             ],
             'cashier' => [
                 'access_panel_pos',
@@ -266,6 +323,17 @@ class PermissionRegistry
                 'manage_barcodes',
                 'export_product',
                 ...$vendorView,
+                'view_any_warehouse',
+                'view_any_location',
+                'view_any_lot',
+                'view_lot',
+                'view_stock_on_hand',
+                'export_stock_on_hand',
+                'view_stock_movements',
+                'export_stock_movements',
+                'view_any_pallet',
+                'move_pallet',
+                'dissolve_pallet',
             ],
             'accountant' => [
                 'access_panel_admin',
@@ -285,6 +353,7 @@ class PermissionRegistry
                 'hold_customer',
                 'create_credit_request',
                 'manage_payment_terms',
+                ...$warehouseReadOnly,
             ],
             'driver' => [
                 'access_panel_driver',
@@ -300,6 +369,7 @@ class PermissionRegistry
                 'view_any_vendor_product',
                 ...$customerView,
                 'scope_all_customers',
+                ...$warehouseReadOnly,
             ],
         ];
     }

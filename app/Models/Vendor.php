@@ -66,6 +66,14 @@ class Vendor extends Model
     }
 
     /**
+     * @return BelongsTo<Warehouse, $this>
+     */
+    public function defaultWarehouse(): BelongsTo
+    {
+        return $this->belongsTo(Warehouse::class, 'default_warehouse_id');
+    }
+
+    /**
      * @return HasMany<VendorContact, $this>
      */
     public function contacts(): HasMany

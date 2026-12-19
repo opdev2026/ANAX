@@ -37,6 +37,8 @@ class DatabaseSeeder extends Seeder
         $this->call([
             PaymentTermSeeder::class,
             PartiesDemoSeeder::class,
+            InventoryReferenceSeeder::class,
+            InventoryDemoSeeder::class,
         ]);
     }
 }

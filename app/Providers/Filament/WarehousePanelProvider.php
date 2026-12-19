@@ -29,6 +29,7 @@ class WarehousePanelProvider extends PanelProvider
             ->colors([
                 'primary' => Color::Blue,
             ])
+            ->discoverPages(in: app_path('Filament/Warehouse/Pages'), for: 'App\\Filament\\Warehouse\\Pages')
             ->pages([
                 Dashboard::class,
             ])

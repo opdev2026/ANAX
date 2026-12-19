@@ -43,7 +43,8 @@ class DocumentSequenceSeeder extends Seeder
         }
 
         // Customer account numbers are not dated (CUS-000123).
-        foreach (['customer' => 'CUS', 'vendor' => 'VEN'] as $documentType => $prefix) {
+        // Warehouse numbers are not dated either: internal lots (LOT-000123) and pallets (PLT-000123).
+        foreach (['customer' => 'CUS', 'vendor' => 'VEN', 'lot' => 'LOT', 'pallet' => 'PLT'] as $documentType => $prefix) {
             DocumentSequence::query()->firstOrCreate(
                 ['document_type' => $documentType],
                 [

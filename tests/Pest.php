@@ -1,7 +1,15 @@
 <?php
 
+use App\Enums\StockStatus;
+use App\Models\Location;
+use App\Models\Lot;
+use App\Models\Product;
 use App\Models\Role;
+use App\Models\StockBalance;
+use App\Models\StockMovement;
 use App\Models\User;
+use App\Models\Warehouse;
+use App\Services\Inventory\InventoryService;
 use Database\Seeders\DocumentSequenceSeeder;
 use Database\Seeders\PaymentTermSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
@@ -110,4 +118,46 @@ function userWithRole(string $role, array $attributes = []): User
 function ownerUser(): User
 {
     return userWithRole('owner');
+}
+
+/**
+ * A storage location in the given warehouse (a new warehouse when none is given). Its zone is not set.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function stockLocation(?Warehouse $warehouse = null, array $attributes = []): Location
+{
+    $warehouse ??= Warehouse::factory()->create();
+
+    return Location::factory()->create(['warehouse_id' => $warehouse->getKey(), ...$attributes]);
+}
+
+/**
+ * Receives stock through InventoryService as the seeded owner. Returns the Receipt movement; its lot is $movement->lot_id.
+ *
+ * @param  array<string, mixed>  $attributes
+ */
+function receiveStock(Product $product, Location $location, float $qty, int $unitCostCents = 500, array $attributes = []): StockMovement
+{
+    return app(InventoryService::class)->receive(ownerUser(), $product, $location, $qty, $unitCostCents, $attributes);
+}
+
+/**
+ * The lot a receipt created.
+ */
+function lotOf(StockMovement $movement): Lot
+{
+    return Lot::query()->findOrFail($movement->lot_id);
+}
+
+/**
+ * On-hand quantity of the balance at the location and status (all lots of the product when no lot is given).
+ */
+function onHandAt(Location $location, ?Lot $lot = null, StockStatus $status = StockStatus::Available): float
+{
+    return (float) StockBalance::query()
+        ->where('location_id', $location->getKey())
+        ->where('status', $status->value)
+        ->when($lot !== null, fn ($query) => $query->where('lot_id', $lot?->getKey()))
+        ->sum('qty_on_hand');
 }
