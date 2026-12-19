@@ -26,7 +26,7 @@ class InventoryException extends RuntimeException
 
     public static function locationFrozen(string $locationCode): self
     {
-        return new self("Location {$locationCode} is frozen for a count; stock cannot be moved into it.");
+        return new self("Location {$locationCode} is frozen for a count; stock cannot be moved into or out of it.");
     }
 
     public static function locationInactive(string $locationCode): self

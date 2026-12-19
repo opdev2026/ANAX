@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Http\Controllers\LabelPrintJobHtmlController;
 use App\Http\Controllers\PurchaseOrderDocumentController;
+use App\Http\Controllers\StockCountSheetController;
 use App\Providers\Filament\Concerns\ConfiguresPanelAuth;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -58,6 +59,8 @@ class AdminPanelProvider extends PanelProvider
                     ->name('purchase-orders.document');
                 Route::get('label-print-jobs/{labelPrintJob}/html', LabelPrintJobHtmlController::class)
                     ->name('label-print-jobs.html');
+                Route::get('stock-counts/{stockCount}/sheet', StockCountSheetController::class)
+                    ->name('stock-counts.sheet');
             })
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([

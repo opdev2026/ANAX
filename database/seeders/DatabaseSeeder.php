@@ -41,6 +41,8 @@ class DatabaseSeeder extends Seeder
             InventoryDemoSeeder::class,
             PurchasingDemoSeeder::class,
             ReceivingDemoSeeder::class,
+            InventoryControlReferenceSeeder::class,
+            InventoryControlDemoSeeder::class,
         ]);
     }
 }

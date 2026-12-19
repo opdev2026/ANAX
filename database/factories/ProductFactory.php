@@ -111,4 +111,12 @@ class ProductFactory extends Factory
             ProductUnit::factory()->for($product)->carton(24)->buyable()->create();
         });
     }
+
+    /**
+     * A kit: assembled from components with a bill of components (Phase 07).
+     */
+    public function kit(): static
+    {
+        return $this->state(fn (): array => ['is_kit' => true]);
+    }
 }

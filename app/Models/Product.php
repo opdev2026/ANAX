@@ -183,6 +183,26 @@ class Product extends Model implements HasMedia
     }
 
     /**
+     * Bill of components when this product is a kit (Phase 07).
+     *
+     * @return HasMany<KitComponent, $this>
+     */
+    public function kitComponents(): HasMany
+    {
+        return $this->hasMany(KitComponent::class, 'kit_product_id');
+    }
+
+    /**
+     * Kits this product is a component of.
+     *
+     * @return HasMany<KitComponent, $this>
+     */
+    public function usedInKits(): HasMany
+    {
+        return $this->hasMany(KitComponent::class, 'component_product_id');
+    }
+
+    /**
      * @return BelongsTo<Location, $this>
      */
     public function defaultLocation(): BelongsTo

@@ -6,6 +6,7 @@ use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
 use App\Filament\Resources\Products\Pages\ListProducts;
 use App\Filament\Resources\Products\Pages\ViewProduct;
+use App\Filament\Resources\Products\RelationManagers\KitComponentsRelationManager;
 use App\Filament\Resources\Products\RelationManagers\LotsRelationManager;
 use App\Filament\Resources\Products\RelationManagers\PricesRelationManager;
 use App\Filament\Resources\Products\RelationManagers\StockBalancesRelationManager;
@@ -49,6 +50,7 @@ class ProductResource extends Resource
             StockBalancesRelationManager::class,
             LotsRelationManager::class,
             StockMovementsRelationManager::class,
+            KitComponentsRelationManager::class,
         ];
     }
 

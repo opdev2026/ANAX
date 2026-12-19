@@ -26,6 +26,9 @@ class DocumentSequenceSeeder extends Seeder
         'journal_entry' => 'JE',
         'distribution_agreement' => 'AGR',
         'vendor_deposit' => 'VDP',
+        'kit_build' => 'KIT',
+        'disposal' => 'DSP',
+        'unit_conversion' => 'UBR',
     ];
 
     public function run(): void

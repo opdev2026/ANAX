@@ -59,14 +59,39 @@ class InventoryService
      */
     public function receive(User $user, Product $product, Location $location, float $qty, int $unitCostCents, array $attributes = []): StockMovement
     {
-        return DB::transaction(function () use ($user, $product, $location, $qty, $unitCostCents, $attributes): StockMovement {
+        return $this->receiveAs(MovementType::Receipt, $user, $product, $location, $qty, $unitCostCents, $attributes);
+    }
+
+    /**
+     * Opening balance of a product (Phase 18 go-live count): same as a receipt, recorded as an OpeningBalance movement.
+     *
+     * @param  array<string, mixed>  $attributes
+     *
+     * @throws InventoryException
+     */
+    public function openingBalance(User $user, Product $product, Location $location, float $qty, int $unitCostCents, array $attributes = []): StockMovement
+    {
+        return $this->receiveAs(MovementType::OpeningBalance, $user, $product, $location, $qty, $unitCostCents, $attributes);
+    }
+
+    /**
+     * Adds stock that is not a purchase into a new or existing lot: count gains, kit builds, opening balances.
+     *
+     * @param  array<string, mixed>  $attributes  lot_number, expires_on, manufactured_on, vendor_id, product_variant_id,
+     *                                            stage, status, pallet, source, reason, notes, occurred_at
+     *
+     * @throws InventoryException
+     */
+    public function receiveAs(MovementType $type, User $user, Product $product, Location $location, float $qty, int $unitCostCents, array $attributes = []): StockMovement
+    {
+        return DB::transaction(function () use ($type, $user, $product, $location, $qty, $unitCostCents, $attributes): StockMovement {
             $lockedProduct = $this->lockProduct($product);
             $lot = $this->resolveReceiptLot($lockedProduct, $attributes, $unitCostCents);
 
             $this->costing->markCostingLocked();
 
             $movement = $this->apply(new MovementData(
-                type: MovementType::Receipt,
+                type: $type,
                 product: $lockedProduct,
                 lot: $lot,
                 qty: $qty,
@@ -295,6 +320,60 @@ class InventoryService
     }
 
     /**
+     * Signed quantity change on one lot at one location: a positive delta adds stock (valued at the lot's cost unless
+     * attributes give unit_cost_cents), a negative delta issues it. Used by counts, adjustments, unit breaks and kits.
+     *
+     * @param  array<string, mixed>  $attributes  pallet, unit_cost_cents, reason, source, notes, occurred_at
+     *
+     * @throws InventoryException
+     * @throws InsufficientStockException
+     */
+    public function adjust(User $user, Lot $lot, Location $location, float $delta, MovementType $type, array $attributes = []): StockMovement
+    {
+        if ($delta === 0.0) {
+            throw InventoryException::noChange();
+        }
+
+        $pallet = $this->palletFromAttribute($attributes['pallet'] ?? null);
+        $product = Product::query()->findOrFail($lot->product_id);
+
+        if ($delta > 0) {
+            return $this->move(new MovementData(
+                type: $type,
+                product: $product,
+                lot: $lot,
+                qty: $delta,
+                user: $user,
+                toLocation: $location,
+                toStatus: StockStatus::Available,
+                toPallet: $pallet,
+                unitCostCents: (int) ($attributes['unit_cost_cents'] ?? $lot->unit_cost_cents),
+                reason: $attributes['reason'] ?? null,
+                source: $attributes['source'] ?? null,
+                notes: $attributes['notes'] ?? null,
+                occurredAt: $attributes['occurred_at'] ?? null,
+                batchUuid: $attributes['batch_uuid'] ?? null,
+            ));
+        }
+
+        return $this->move(new MovementData(
+            type: $type,
+            product: $product,
+            lot: $lot,
+            qty: abs($delta),
+            user: $user,
+            fromLocation: $location,
+            fromStatus: StockStatus::Available,
+            fromPallet: $pallet,
+            reason: $attributes['reason'] ?? null,
+            source: $attributes['source'] ?? null,
+            notes: $attributes['notes'] ?? null,
+            occurredAt: $attributes['occurred_at'] ?? null,
+            batchUuid: $attributes['batch_uuid'] ?? null,
+        ));
+    }
+
+    /**
      * Reverses a movement with a mirrored one: the from and to sides swap, the same quantity, statuses, pallets
      * and cost. Each movement can be reversed once, and a reversal cannot be reversed.
      *
@@ -398,6 +477,11 @@ class InventoryService
 
         if ($data->toLocation !== null) {
             $this->assertCanReceive($data->toLocation, $toStatus, $lot, $sameLocation);
+        }
+
+        // A frozen bin refuses every movement out of it, including a status change in place.
+        if ($data->fromLocation !== null && $this->isFrozen($data->fromLocation)) {
+            throw InventoryException::locationFrozen($data->fromLocation->code);
         }
 
         // Source first, so a failing issue never touches the destination.
@@ -528,15 +612,20 @@ class InventoryService
 
     private function isFrozen(Location $location): bool
     {
-        if ($location->is_frozen) {
+        // Re-read the flags: a count may have frozen the bin after the caller loaded its copy.
+        $current = Location::query()->whereKey($location->getKey())->first(['id', 'is_frozen', 'zone_id']);
+
+        if ((bool) ($current?->is_frozen ?? $location->is_frozen)) {
             return true;
         }
 
-        if ($location->zone_id === null) {
+        $zoneId = $current?->zone_id ?? $location->zone_id;
+
+        if ($zoneId === null) {
             return false;
         }
 
-        return (bool) Zone::query()->whereKey($location->zone_id)->value('is_frozen');
+        return (bool) Zone::query()->whereKey($zoneId)->value('is_frozen');
     }
 
     private function isNotExpired(Lot $lot): bool
