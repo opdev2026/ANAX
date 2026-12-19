@@ -129,6 +129,14 @@ class PurchaseOrder extends Model implements HasMedia
     }
 
     /**
+     * @return HasMany<Receipt, $this>
+     */
+    public function receipts(): HasMany
+    {
+        return $this->hasMany(Receipt::class)->orderByDesc('id');
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function creator(): BelongsTo

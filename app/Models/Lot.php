@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
 use Spatie\Activitylog\Support\LogOptions;
@@ -100,6 +101,26 @@ class Lot extends Model
     public function reservations(): HasMany
     {
         return $this->hasMany(StockReservation::class);
+    }
+
+    /**
+     * Receipt lines this lot was received on (a lot can be received more than once).
+     *
+     * @return HasMany<ReceiptLineLot, $this>
+     */
+    public function receiptLineLots(): HasMany
+    {
+        return $this->hasMany(ReceiptLineLot::class)->orderBy('id');
+    }
+
+    /**
+     * The receipt line that first brought this lot in, resolved through receipt_line_lots.
+     *
+     * @return HasOneThrough<ReceiptLine, ReceiptLineLot, $this>
+     */
+    public function receiptLine(): HasOneThrough
+    {
+        return $this->hasOneThrough(ReceiptLine::class, ReceiptLineLot::class, 'lot_id', 'id', 'id', 'receipt_line_id');
     }
 
     /**

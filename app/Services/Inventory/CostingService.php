@@ -95,6 +95,25 @@ class CostingService
     }
 
     /**
+     * Moves the product average by a landed-cost change that applies to stock still on hand (Phase 06 actual landed
+     * cost). The change is spread over the on-hand quantity; the part already issued is not part of it.
+     */
+    public function applyLandedCostAdjustment(Product $product, int $inventoryAdjustmentCents): void
+    {
+        $onHand = (float) StockBalance::query()
+            ->where('product_id', $product->getKey())
+            ->sum('qty_on_hand');
+
+        if ($onHand <= 0 || $inventoryAdjustmentCents === 0) {
+            return;
+        }
+
+        $average = (int) round((int) $product->average_cost_cents + $inventoryAdjustmentCents / $onHand);
+
+        $product->forceFill(['average_cost_cents' => max(0, $average)])->save();
+    }
+
+    /**
      * Unit cost (per base unit) an issue from this lot is valued at.
      */
     public function unitCostForIssue(Product $product, Lot $lot): int

@@ -7,6 +7,7 @@ use App\Filament\Resources\PurchaseOrders\Pages\EditPurchaseOrder;
 use App\Filament\Resources\PurchaseOrders\Pages\ListPurchaseOrders;
 use App\Filament\Resources\PurchaseOrders\Pages\ViewPurchaseOrder;
 use App\Filament\Resources\PurchaseOrders\RelationManagers\DepositsRelationManager;
+use App\Filament\Resources\PurchaseOrders\RelationManagers\ReceiptsRelationManager;
 use App\Filament\Resources\PurchaseOrders\RelationManagers\RevisionsRelationManager;
 use App\Filament\Resources\PurchaseOrders\Schemas\PurchaseOrderForm;
 use App\Filament\Resources\PurchaseOrders\Schemas\PurchaseOrderInfolist;
@@ -63,6 +64,7 @@ class PurchaseOrderResource extends Resource
         return [
             DepositsRelationManager::class,
             RevisionsRelationManager::class,
+            ReceiptsRelationManager::class,
         ];
     }
 

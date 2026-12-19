@@ -40,6 +40,7 @@ class DatabaseSeeder extends Seeder
             InventoryReferenceSeeder::class,
             InventoryDemoSeeder::class,
             PurchasingDemoSeeder::class,
+            ReceivingDemoSeeder::class,
         ]);
     }
 }

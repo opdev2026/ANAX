@@ -576,6 +576,61 @@ class PurchaseOrderService
     }
 
     /**
+     * Takes received quantity back off one line when a receipt is voided (Phase 06). Puts it back on order and sets
+     * the order back to Sent (nothing received left) or PartlyReceived. This is the one move back along the order's
+     * lifecycle, so it is written here rather than through transition(). Closed and cancelled orders are refused.
+     *
+     * @throws PurchasingException
+     */
+    public function reverseReceipt(PurchaseOrderLine $line, float $qtyBase): PurchaseOrder
+    {
+        $qtyBase = round($qtyBase, 4);
+
+        if ($qtyBase <= 0) {
+            throw PurchasingException::quantityNotPositive();
+        }
+
+        return DB::transaction(function () use ($line, $qtyBase): PurchaseOrder {
+            $lockedLine = PurchaseOrderLine::query()->whereKey($line->getKey())->lockForUpdate()->firstOrFail();
+            $purchaseOrder = $this->lockOrder(PurchaseOrder::query()->findOrFail($lockedLine->purchase_order_id));
+            $purchaseOrder->loadMissing('lines.unit');
+            $lockedLine->setRelation('unit', ProductUnit::query()->findOrFail($lockedLine->product_unit_id));
+
+            if (! in_array($purchaseOrder->state, [PurchaseOrderState::Sent, PurchaseOrderState::PartlyReceived, PurchaseOrderState::Received], true)) {
+                throw PurchasingException::invalidTransition($purchaseOrder->state->value, 'receipt voided');
+            }
+
+            $label = "line {$lockedLine->line_no}";
+            $received = (float) $lockedLine->qty_received_base;
+
+            if ($qtyBase > $received + 0.00005) {
+                throw PurchasingException::quantityBelowReceived($label);
+            }
+
+            $costPerBase = $this->costPerBase($lockedLine);
+
+            $lockedLine->forceFill(['qty_received_base' => round($received - $qtyBase, 4)])->save();
+
+            $purchaseOrder->forceFill([
+                'received_value_cents' => max(0, (int) $purchaseOrder->received_value_cents - (int) round($qtyBase * $costPerBase)),
+            ])->save();
+
+            $this->stock->adjustOnOrder((int) $lockedLine->product_id, (int) $purchaseOrder->warehouse_id, $lockedLine->product_variant_id, $qtyBase);
+
+            $anyReceived = PurchaseOrderLine::query()
+                ->where('purchase_order_id', $purchaseOrder->getKey())
+                ->sum('qty_received_base') > 0;
+
+            $purchaseOrder->forceFill([
+                'state' => $anyReceived ? PurchaseOrderState::PartlyReceived : PurchaseOrderState::Sent,
+                'fully_received_at' => null,
+            ])->save();
+
+            return $purchaseOrder->refresh();
+        });
+    }
+
+    /**
      * Records a bill against received quantity of one line (Phase 14 calls this). Closes the order once everything
      * is received and billed.
      *

@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Http\Controllers\LabelPrintJobHtmlController;
 use App\Http\Controllers\PurchaseOrderDocumentController;
 use App\Providers\Filament\Concerns\ConfiguresPanelAuth;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -55,6 +56,8 @@ class AdminPanelProvider extends PanelProvider
             ->authenticatedRoutes(function (): void {
                 Route::get('purchase-orders/{purchaseOrder}/document', PurchaseOrderDocumentController::class)
                     ->name('purchase-orders.document');
+                Route::get('label-print-jobs/{labelPrintJob}/html', LabelPrintJobHtmlController::class)
+                    ->name('label-print-jobs.html');
             })
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
