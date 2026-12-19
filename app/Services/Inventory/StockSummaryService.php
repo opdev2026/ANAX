@@ -9,6 +9,7 @@ use App\Models\ProductStockSummary;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Rebuilds the product x variant x warehouse read model from stock_balances. Runs inside the move's transaction,
@@ -67,6 +68,35 @@ class StockSummaryService
             ]);
             $summary->save();
         });
+    }
+
+    /**
+     * Adds (positive) or releases (negative) purchased-but-not-received quantity in one product x variant x warehouse
+     * summary. Purchasing calls it on send, receipt, cancel and short close. It does not touch the stock totals.
+     */
+    public function adjustOnOrder(int $productId, int $warehouseId, ?int $variantId, float $deltaBase): void
+    {
+        if (abs($deltaBase) < 0.00005) {
+            return;
+        }
+
+        $summaries = ProductStockSummary::query()
+            ->where('product_id', $productId)
+            ->where('warehouse_id', $warehouseId)
+            ->when($variantId === null, fn ($query) => $query->whereNull('product_variant_id'), fn ($query) => $query->where('product_variant_id', $variantId));
+
+        $updated = (clone $summaries)->update([
+            'qty_on_order' => DB::raw(sprintf('COALESCE(qty_on_order, 0) + (%.4F)', $deltaBase)),
+        ]);
+
+        if ($updated === 0) {
+            ProductStockSummary::query()->create([
+                'product_id' => $productId,
+                'product_variant_id' => $variantId,
+                'warehouse_id' => $warehouseId,
+                'qty_on_order' => max(0, round($deltaBase, 4)),
+            ]);
+        }
     }
 
     /**

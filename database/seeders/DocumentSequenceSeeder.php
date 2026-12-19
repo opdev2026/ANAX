@@ -25,6 +25,7 @@ class DocumentSequenceSeeder extends Seeder
         'register_shift' => 'SH',
         'journal_entry' => 'JE',
         'distribution_agreement' => 'AGR',
+        'vendor_deposit' => 'VDP',
     ];
 
     public function run(): void

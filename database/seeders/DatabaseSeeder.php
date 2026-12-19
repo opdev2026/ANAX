@@ -39,6 +39,7 @@ class DatabaseSeeder extends Seeder
             PartiesDemoSeeder::class,
             InventoryReferenceSeeder::class,
             InventoryDemoSeeder::class,
+            PurchasingDemoSeeder::class,
         ]);
     }
 }
