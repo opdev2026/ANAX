@@ -182,6 +182,19 @@ class PermissionRegistry
                 'dissolve_pallet',
                 'scope_all_warehouses',
             ],
+            'Expiry & closeout' => [
+                'view_expiry_dashboard',
+                'view_any_closeout_review',
+                'decide_closeout_review',
+                'apply_lot_markdown',
+                'move_lot_to_closeout',
+                'view_any_nrv_writedown',
+                'view_any_recall',
+                'create_recall',
+                'notify_recall_customers',
+                'close_recall',
+                'view_lot_trace',
+            ],
             'Audit & reporting' => [
                 'view_any_activity_log',
                 'export_activity_log',
@@ -254,6 +267,7 @@ class PermissionRegistry
             ApprovalRuleKey::CreditTermsGrant,
             ApprovalRuleKey::RegisterVariance,
             ApprovalRuleKey::PriceBelowCost,
+            ApprovalRuleKey::NrvWritedown,
         ];
 
         $operationalApprovals = array_map(
@@ -408,6 +422,16 @@ class PermissionRegistry
                 'post_disposal',
                 'view_any_replenishment_task',
                 'perform_replenishment',
+                'view_expiry_dashboard',
+                'view_any_closeout_review',
+                'decide_closeout_review',
+                'apply_lot_markdown',
+                'move_lot_to_closeout',
+                'view_any_recall',
+                'create_recall',
+                'notify_recall_customers',
+                'close_recall',
+                'view_lot_trace',
             ],
             'seller' => [
                 'access_panel_admin',
@@ -466,6 +490,9 @@ class PermissionRegistry
                 'create_disposal',
                 'view_any_replenishment_task',
                 'perform_replenishment',
+                'view_expiry_dashboard',
+                'view_any_recall',
+                'view_lot_trace',
             ],
             'accountant' => [
                 'access_panel_admin',
@@ -494,6 +521,11 @@ class PermissionRegistry
                 'view_receipt',
                 'view_landed_cost',
                 ...$warehouseReadOnly,
+                'view_expiry_dashboard',
+                'view_lot_trace',
+                'view_any_recall',
+                'view_any_nrv_writedown',
+                ApprovalRuleKey::NrvWritedown->permissionName(),
             ],
             'driver' => [
                 'access_panel_driver',
@@ -516,6 +548,9 @@ class PermissionRegistry
                 'view_any_receipt',
                 'view_receipt',
                 'view_landed_cost',
+                'view_expiry_dashboard',
+                'view_lot_trace',
+                'view_any_nrv_writedown',
             ],
         ];
     }

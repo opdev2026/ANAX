@@ -3,6 +3,7 @@
 namespace App\Services\Pricing;
 
 use App\Enums\PriceListType;
+use App\Models\Lot;
 use App\Models\PriceList;
 use App\Models\PriceListItem;
 use App\Models\Product;
@@ -14,7 +15,8 @@ use Illuminate\Support\Collection;
  * Spec 6: customer list, then channel list, each followed by its parents; first list with a matching row wins.
  * Only approved rows in force on the date are used, and the quantity break is applied.
  *
- * Query count is constant: one query for the price lists, one for the candidate rows with their breaks.
+ * Query count is constant: one query for the price lists, one for the candidate rows with their breaks. A lot passed in
+ * with a markdown or closeout price is priced first, without any list lookup.
  */
 class PriceResolver
 {
@@ -28,7 +30,29 @@ class PriceResolver
         PriceListType $channel,
         \DateTimeInterface $date,
         ?ProductVariant $variant = null,
+        ?Lot $lot = null,
     ): PriceQuote {
+        // A lot with a markdown or closeout price sells at that price, ahead of customer and channel lists (Phase 08).
+        if ($lot !== null && (int) $lot->product_id === (int) $product->getKey()) {
+            $lotPrice = $lot->effectiveUnitPriceCents($unit);
+
+            if ($lotPrice !== null) {
+                $minimum = $product->min_price_cents === null ? null : (int) round($product->min_price_cents * (float) $unit->factor);
+
+                return new PriceQuote(
+                    productUnitId: $unit->getKey(),
+                    unitPriceCents: $lotPrice,
+                    priceListId: null,
+                    priceListName: null,
+                    source: $lot->currentMarkdown !== null ? 'markdown' : 'closeout',
+                    appliedBreakMinQty: null,
+                    minimumUnitPriceCents: $minimum,
+                    isTaxInclusive: false,
+                    channel: $channel,
+                );
+            }
+        }
+
         $lists = $this->loadLists($customerId);
         $levels = $this->lookupOrder($lists, $customerId, $channel);
 

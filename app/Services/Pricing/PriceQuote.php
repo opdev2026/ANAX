@@ -10,7 +10,7 @@ use App\Enums\PriceListType;
 final readonly class PriceQuote
 {
     /**
-     * @param  'customer'|'channel'|'parent'|null  $source  Which level of the lookup supplied the price.
+     * @param  'customer'|'channel'|'parent'|'markdown'|'closeout'|null  $source  Which level of the lookup supplied the price.
      */
     public function __construct(
         public int $productUnitId,

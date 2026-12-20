@@ -17,6 +17,7 @@ use App\Models\StockBalance;
 use App\Models\StockMovement;
 use App\Models\User;
 use App\Models\Zone;
+use App\Services\Expiry\LotStagingService;
 use App\Services\Numbering\DocumentNumberService;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
@@ -300,7 +301,7 @@ class InventoryService
             throw InventoryException::reasonRequired();
         }
 
-        return DB::transaction(function () use ($lot, $expiresOn, $reason): Lot {
+        return DB::transaction(function () use ($user, $lot, $expiresOn, $reason): Lot {
             $this->lockProduct(Product::query()->findOrFail($lot->product_id));
             $lockedLot = $this->lockLot($lot);
 
@@ -315,7 +316,10 @@ class InventoryService
                 'condition_notes' => trim(($lockedLot->condition_notes ?? '')."\n".$note),
             ])->save();
 
-            return $lockedLot;
+            // The stage follows the corrected date at once, and is logged. Resolved lazily: the staging service depends on this one.
+            app(LotStagingService::class)->restageAfterCorrection($user, $lockedLot);
+
+            return $lockedLot->refresh();
         });
     }
 

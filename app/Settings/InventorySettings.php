@@ -21,6 +21,21 @@ class InventorySettings extends Settings
     /** Adjustments, count variances and disposals worth more than this (cents) need the Owner to approve. */
     public int $adjustment_approval_value_cents;
 
+    /** Lots with no category threshold are staged ShortDated at or below this many days to expiry. */
+    public int $short_dated_days_default;
+
+    /** Lots are staged Closeout at or below this many days to expiry (when the category sets no threshold). */
+    public int $closeout_days_default;
+
+    /** Days to expiry at which the expiry-approaching alert fires. */
+    public array $expiry_alert_days;
+
+    /** A product with no expiry and no sale for this many days is on the slow-moving list. */
+    public int $slow_moving_days;
+
+    /** The day of the week the closeout review is generated (lower-case English name). */
+    public string $closeout_review_weekday;
+
     public static function group(): string
     {
         return 'inventory';

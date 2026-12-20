@@ -28,6 +28,7 @@ enum ApprovalRuleKey: string implements HasLabel
     case PeriodReopen = 'period_reopen';
     case WholesaleAccountApproval = 'wholesale_account_approval';
     case CreditTermsGrant = 'credit_terms_grant';
+    case NrvWritedown = 'nrv_writedown';
 
     /**
      * The permission a user needs to be an approver for this rule.

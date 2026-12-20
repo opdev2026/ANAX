@@ -25,12 +25,13 @@ class ApprovalService
     /**
      * Opens a request on a subject and notifies every eligible approver.
      *
+     * @param  User|null  $requester  Null when the system raises the request (a nightly proposal); nobody is then excluded as requester.
      * @param  array<string, mixed>  $context  Snapshot of prices, limits and check results.
      */
     public function request(
         Model $subject,
         ApprovalRuleKey $rule,
-        User $requester,
+        ?User $requester,
         ?int $valueCents,
         ?float $percent,
         array $context = [],
@@ -41,19 +42,20 @@ class ApprovalService
             'rule_key' => $rule,
             'status' => ApprovalStatus::Pending,
             'channel' => ApprovalChannel::Notification,
-            'requested_by' => $requester->id,
+            'requested_by' => $requester?->id,
             'requested_value_cents' => $valueCents,
             'requested_percent' => $percent,
             'context' => $context,
         ]));
 
-        $approvers = $this->resolver->resolve($rule, $valueCents, $percent, $requester->id);
+        // No user has id 0, so a system request excludes nobody.
+        $approvers = $this->resolver->resolve($rule, $valueCents, $percent, $requester?->id ?? 0);
 
         foreach ($approvers as $approver) {
             $this->notify(
                 $approver,
                 'Approval needed',
-                "{$rule->getLabel()} requested by {$requester->name}.",
+                $rule->getLabel().' requested by '.($requester?->name ?? 'the system').'.',
                 $approvalRequest,
             );
         }

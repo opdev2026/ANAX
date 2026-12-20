@@ -29,6 +29,9 @@ class DocumentSequenceSeeder extends Seeder
         'kit_build' => 'KIT',
         'disposal' => 'DSP',
         'unit_conversion' => 'UBR',
+        'closeout_review' => 'COR',
+        'nrv_writedown' => 'NRV',
+        'recall' => 'RCL',
     ];
 
     public function run(): void

@@ -155,6 +155,36 @@ class KitService
      *
      * @throws InventoryControlException
      */
+    /**
+     * Opens a draft kit build without moving stock: the planned assembly that build() posts later. A closeout review uses
+     * it to bundle stock into a kit for a manager to finish.
+     *
+     * @throws InventoryControlException
+     */
+    public function draftBuild(User $user, Product $kit, float $kitQty, Location $location): KitBuild
+    {
+        Gate::forUser($user)->authorize('build_kit');
+
+        if (! $kit->is_kit) {
+            throw InventoryControlException::notAKit($kit->sku);
+        }
+
+        if ($kitQty <= 0) {
+            throw InventoryControlException::quantityNotPositive();
+        }
+
+        return KitBuild::query()->create([
+            'type' => KitBuildType::Build,
+            'kit_product_id' => $kit->getKey(),
+            'qty' => $kitQty,
+            'warehouse_id' => $location->warehouse_id,
+            'location_id' => $location->getKey(),
+            'state' => KitBuildState::Draft,
+            'total_cost_cents' => 0,
+            'user_id' => $user->getKey(),
+        ]);
+    }
+
     public function build(User $user, Product $kit, float $kitQty, Location $location): KitBuild
     {
         Gate::forUser($user)->authorize('build_kit');

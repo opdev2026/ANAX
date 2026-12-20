@@ -5,6 +5,7 @@ namespace App\Services\Inventory;
 use App\Data\MovementData;
 use App\Enums\MovementType;
 use App\Enums\StockStatus;
+use App\Events\LotReservationsReleased;
 use App\Exceptions\InsufficientStockException;
 use App\Models\Location;
 use App\Models\Lot;
@@ -182,22 +183,40 @@ class ReservationService
     }
 
     /**
-     * Releases active reservations on a lot (used when the lot is put on hold). Caller holds the product and lot locks.
+     * Releases active reservations on a lot (put on hold, or expired). Caller holds the product and lot locks. Fires
+     * LotReservationsReleased with the released demand so the sales phase can re-allocate or backorder it.
+     *
+     * @param  string  $reason  hold or expired
      */
-    public function releaseForLot(Lot $lot): int
+    public function releaseForLot(Lot $lot, string $reason = 'hold'): int
     {
         $reservations = StockReservation::query()
             ->active()
             ->where('lot_id', $lot->getKey())
+            ->orderBy('id')
             ->lockForUpdate()
             ->get();
 
+        $released = [];
+
         foreach ($reservations as $reservation) {
+            $released[] = [
+                'reservation_id' => (int) $reservation->getKey(),
+                'reservable_type' => (string) $reservation->reservable_type,
+                'reservable_id' => (int) $reservation->reservable_id,
+                'product_id' => (int) $reservation->product_id,
+                'qty' => (float) $reservation->qty,
+            ];
+
             $this->releaseBalanceQuantity($reservation);
             $reservation->forceFill(['status' => StockReservation::STATUS_RELEASED])->save();
         }
 
-        return $reservations->count();
+        if ($released !== []) {
+            event(new LotReservationsReleased($lot, $released, $reason));
+        }
+
+        return count($released);
     }
 
     /**

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\LotStage;
 use App\Models\Concerns\HidesSensitiveAttributes;
+use App\Settings\InventorySettings;
 use Carbon\CarbonImmutable;
 use Database\Factories\LotFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -12,7 +13,9 @@ use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -217,6 +220,127 @@ class Lot extends Model
         return $query
             ->whereNotNull('expires_on')
             ->whereDate('expires_on', '<=', CarbonImmutable::now()->addDays($days)->toDateString());
+    }
+
+    /**
+     * @return HasMany<LotStageHistory, $this>
+     */
+    public function stageHistories(): HasMany
+    {
+        return $this->hasMany(LotStageHistory::class)->orderBy('id');
+    }
+
+    /**
+     * @return HasMany<LotMarkdown, $this>
+     */
+    public function markdowns(): HasMany
+    {
+        return $this->hasMany(LotMarkdown::class)->orderByDesc('id');
+    }
+
+    /**
+     * The price in force now: the latest markdown that has started and not ended.
+     *
+     * @return HasOne<LotMarkdown, $this>
+     */
+    public function currentMarkdown(): HasOne
+    {
+        return $this->hasOne(LotMarkdown::class)
+            ->ofMany(['effective_from' => 'max', 'id' => 'max'], fn (Builder $effective) => $effective->effective());
+    }
+
+    /**
+     * @return HasMany<NrvWritedown, $this>
+     */
+    public function writedowns(): HasMany
+    {
+        return $this->hasMany(NrvWritedown::class)->orderByDesc('id');
+    }
+
+    /**
+     * @return BelongsToMany<Recall, $this>
+     */
+    public function recalls(): BelongsToMany
+    {
+        return $this->belongsToMany(Recall::class, 'recall_lots')->using(RecallLot::class)->withTimestamps();
+    }
+
+    /**
+     * Stage a lot with this many whole days to expiry is in. Expired below zero; Closeout at or below the closeout
+     * threshold; ShortDated at or below the short-dated threshold; otherwise Available. A category threshold overrides
+     * the InventorySettings default.
+     */
+    public function stageFor(int $daysToExpiry, ?Category $category = null): LotStage
+    {
+        if ($daysToExpiry < 0) {
+            return LotStage::Expired;
+        }
+
+        $settings = app(InventorySettings::class);
+        $closeoutDays = $category?->expiry_closeout_days ?? $settings->closeout_days_default;
+        $shortDatedDays = $category?->expiry_short_dated_days ?? $settings->short_dated_days_default;
+
+        return match (true) {
+            $daysToExpiry <= $closeoutDays => LotStage::Closeout,
+            $daysToExpiry <= $shortDatedDays => LotStage::ShortDated,
+            default => LotStage::Available,
+        };
+    }
+
+    /**
+     * Price per base unit in force for this lot: its current markdown, else its closeout price while in Closeout. Null
+     * when neither applies (the list price then stands).
+     */
+    public function effectiveBasePriceCents(): ?int
+    {
+        $this->loadMissing('currentMarkdown');
+
+        if ($this->currentMarkdown !== null) {
+            return (int) $this->currentMarkdown->new_price_cents;
+        }
+
+        if ($this->stage === LotStage::Closeout && $this->closeout_price_cents !== null) {
+            return (int) $this->closeout_price_cents;
+        }
+
+        return null;
+    }
+
+    /**
+     * The lot's price for one unit of the given product unit (base price times the unit's factor, rounded to cents).
+     */
+    public function effectiveUnitPriceCents(ProductUnit $unit): ?int
+    {
+        $basePrice = $this->effectiveBasePriceCents();
+
+        if ($basePrice === null) {
+            return null;
+        }
+
+        return (int) round($basePrice * (float) $unit->factor);
+    }
+
+    /**
+     * Closeout deals for the online store: sold as is, in Closeout, on a web-enabled product, with stock left to sell
+     * and not expired or on hold. Carries the closeout price and best-by date the storefront shows.
+     *
+     * @param  Builder<Lot>  $query
+     * @return Builder<Lot>
+     */
+    public function scopeCloseoutDeals(Builder $query): Builder
+    {
+        return $query
+            ->sellable()
+            ->where('stage', LotStage::Closeout->value)
+            ->where('is_sold_as_is', true)
+            ->whereNotNull('closeout_price_cents')
+            ->whereHas('product', fn (Builder $product) => $product->where('is_web_enabled', true))
+            ->whereExists(fn ($stock) => $stock
+                ->selectRaw('1')
+                ->from('stock_balances')
+                ->whereColumn('stock_balances.lot_id', 'lots.id')
+                ->where('stock_balances.status', 'available')
+                ->whereRaw('stock_balances.qty_on_hand > stock_balances.qty_reserved'));
     }
 
     public function getActivitylogOptions(): LogOptions
